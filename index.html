@@ -96,6 +96,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}
   <div class="bar"><button id="tv">Testar voz</button></div></div>
  <div class="set" id="s4">
   <div class="chk"><input type="checkbox" id="cAu"><span>Pontuar sozinho: 2 quiques seguidos no mesmo lado = ponto do outro lado</span></div>
+  <div class="chk"><input type="checkbox" id="cIv"><span>Inverter lados (se o lado A está à direita na imagem)</span></div>
   <label>Sensibilidade do movimento</label><input type="range" id="cSe" min="12" max="80">
   <p class="note">A detecção por movimento é uma aproximação. Use câmera parada, de lado ou de cima da mesa, com boa luz.</p></div>
  <div class="set" id="s5">
@@ -109,7 +110,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const DEF={na:'Jogador A',nb:'Jogador B',bo:3,tg:11,fi:'a',sv:true,sp:true,w2:'elim',vo:true,vc:'',rt:1,au:false,se:30,cx:50,ny:55,th:''};
+const DEF={na:'Jogador A',nb:'Jogador B',bo:3,tg:11,fi:'a',sv:true,sp:true,w2:'elim',vo:true,vc:'',rt:1,au:false,inv:false,se:30,cx:50,ny:55,th:''};
 let cfg=Object.assign({},DEF,ld('pvr_cfg',{}));
 const fresh=()=>({a:0,b:0,sa:0,sb:0,w:{a:0,b:0},v2:false,over:false,n:0,log:[],hist:[]});
 let S=ld('pvr_S',null)||fresh(),UNDO=[];
@@ -128,7 +129,7 @@ const scoreText=()=>`${nm('a')} ${S.a}, ${nm('b')} ${S.b}. Sets: ${S.sa} a ${S.s
 let at;function alertBox(t,k){const a=$('alert');a.textContent=t;a.className=k;a.style.display='block';clearTimeout(at);at=setTimeout(()=>a.style.display='none',3000);try{navigator.vibrate&&navigator.vibrate(k=='elim'?[200,100,200]:70)}catch(e){}}
 
 /* regras */
-function point(s){if(S.over)return;snap();S[s]++;S.n++;note(`+1 ${nm(s)} (${S.a}×${S.b})`);check()}
+function point(s){if(S.over)return;lastSide=null;snap();S[s]++;S.n++;note(`+1 ${nm(s)} (${S.a}×${S.b})`);check()}
 function check(){
   const a=S.a,b=S.b,lead=a>b?'a':'b',hi=Math.max(a,b),lo=Math.min(a,b);
   if(cfg.sp){
@@ -187,7 +188,7 @@ function bind(id,k,ty){const e=$(id);if(ty=='c')e.checked=cfg[k];else e.value=cf
   e.onchange=e.oninput=()=>{cfg[k]=ty=='c'?e.checked:(ty=='n'?+e.value:e.value);lbl();render()}}
 [['cNa','na'],['cNb','nb'],['cW2','w2'],['cFi','fi'],['cVc','vc']].forEach(a=>bind(a[0],a[1]));
 [['cBo','bo'],['cTg','tg'],['cRt','rt'],['cSe','se'],['cx','cx'],['ny','ny']].forEach(a=>bind(a[0],a[1],'n'));
-[['cSp','sp'],['cVo','vo'],['cAu','au'],['cSv','sv']].forEach(a=>bind(a[0],a[1],'c'));
+[['cSp','sp'],['cVo','vo'],['cAu','au'],['cSv','sv'],['cIv','inv']].forEach(a=>bind(a[0],a[1],'c'));
 function lbl(){$('cxv').textContent=cfg.cx;$('nyv').textContent=cfg.ny}
 $('tv').onclick=()=>say('Teste de voz. Três a um. Vai a dois.');
 $('ex').onclick=async()=>{const t=S.log.slice().reverse().join('\n');try{await navigator.clipboard.writeText(t);alertBox('Histórico copiado','info')}catch(e){alert(t)}};
@@ -196,7 +197,7 @@ function theme(){if(cfg.th)document.documentElement.setAttribute('data-theme',cf
 $('thm').onclick=()=>{cfg.th=cfg.th=='dark'?'light':'dark';theme();render()};theme();
 
 /* câmera e quique */
-let stream,prev,hist=[],trail=[],lastSide=null,run=true,ball=null,facing='environment',wake;
+let stream,prev,hist=[],trail=[],lastSide=null,lastT=0,run=true,ball=null,facing='environment',wake;
 const vid=$('vid'),ov=$('ov'),ctx=ov.getContext('2d'),sm=document.createElement('canvas'),sx=sm.getContext('2d',{willReadFrequently:true});
 const W=80,H=45;sm.width=W;sm.height=H;
 async function startCam(){
@@ -209,9 +210,12 @@ function stopCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null
 $('camBtn').onclick=()=>stream?stopCam():startCam();
 $('flip').onclick=()=>{facing=facing=='environment'?'user':'environment';if(stream){stopCam();startCam()}};
 function onBounce(x,sim){
-  const side=x*100<cfg.cx?'a':'b';ball={x,t:Date.now()};
+  let side=x*100<cfg.cx?'a':'b';if(cfg.inv)side=opp(side);
+  const now=Date.now();if(now-lastT>4000)lastSide=null;lastT=now;
+  if(lastSide===null&&cfg.au&&cfg.sv&&!sim&&server()!=side)return; // 1º quique do saque: lado de quem saca
+  ball={x,t:now};
   $('bnc').textContent=`Último quique: lado de ${nm(side)}${sim?' (simulado)':''}`;
-  if(lastSide==side&&cfg.au&&!S.over){lastSide=null;note(`🎯 2 quiques no lado de ${nm(side)}`);point(opp(side));return}
+  if(lastSide==side&&cfg.au&&!S.over){note(`🎯 2 quiques no lado de ${nm(side)}`);point(opp(side));return}
   lastSide=side;
 }
 $('sim').onclick=()=>onBounce(Math.random(),true);
