@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PongVAR Real</title>
+<style>
+:root{--bg:#eef3f8;--pn:#fff;--ln:#c9d6e3;--tx:#0e2238;--mt:#51657b;--ac:#e8590c;--on:#fff;--ok:#12805c;--bad:#c92a4b;--inf:#1c64d1;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#081c33;--pn:#102f50;--ln:#27537d;--tx:#f1f6fb;--mt:#9bb4cd;--ac:#ff9f1c;--on:#201400;--ok:#3ddc97;--bad:#ff6b81;--inf:#5a9bff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#081c33;--pn:#102f50;--ln:#27537d;--tx:#f1f6fb;--mt:#9bb4cd;--ac:#ff9f1c;--on:#201400;--ok:#3ddc97;--bad:#ff6b81;--inf:#5a9bff;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit;margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:8px 10px 96px;max-width:640px;margin:0 auto;min-height:100vh}
+h1{font:700 19px Georgia,"Times New Roman",serif;padding:6px 2px 10px;display:flex;justify-content:space-between;align-items:center}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:12px 8px;font-weight:600;font-size:14px;min-height:46px}
+button:active{transform:scale(.97)}
+button.pri{background:var(--ac);color:var(--on);border-color:var(--ac)}
+:focus-visible{outline:3px solid var(--inf);outline-offset:2px}
+.pg{display:none}.pg.on{display:block}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--ln);max-width:640px;margin:0 auto;z-index:5}
+nav button{flex:1}nav button.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{background:var(--pn);border:2px solid var(--ln);border-radius:18px;padding:10px;text-align:center;transition:border-color .2s}
+.card.srv{border-color:var(--ac)}
+.nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv{color:var(--ac);font-size:12px;min-height:16px}
+.score{display:block;width:100%;border:0;background:transparent;font:800 clamp(76px,26vw,150px)/1 Georgia,serif;min-height:0;padding:2px 0;color:var(--tx)}
+.meta{color:var(--mt);font-size:13px;min-height:20px}
+.wrow{display:flex;gap:6px;margin-top:6px}.wrow button{flex:1}
+.pips{letter-spacing:3px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;min-height:26px}
+.tag{padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--ln);color:var(--tx)}
+.tag.v2{background:var(--ac);color:var(--on)}.tag.w{background:var(--bad);color:#fff}.tag.ok{background:var(--ok);color:#fff}
+.bar{display:flex;gap:6px;margin:10px 0}.bar button{flex:1}
+#log{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:8px 10px;max-height:200px;overflow:auto;font-size:13px;color:var(--mt)}
+#log div{padding:2px 0}
+#alert{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9;padding:16px;border-radius:16px;font:700 21px system-ui;text-align:center;display:none;color:#fff;max-width:620px;margin:0 auto}
+#alert.elim{background:var(--bad)}#alert.info{background:var(--inf)}#alert.v2{background:var(--ac);color:var(--on)}
+@media(prefers-reduced-motion:no-preference){#alert{animation:pop .22s}@keyframes pop{from{transform:scale(.94);opacity:0}}}
+.cam{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam canvas{touch-action:none}
+.hint{color:var(--mt);font-size:13px;margin-top:6px}
+label{display:block;margin:12px 0 4px;color:var(--mt);font-size:14px}
+input[type=text],select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--ln);background:var(--pn)}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.seg{display:flex;gap:4px;overflow-x:auto;margin-bottom:8px}.seg button{flex:0 0 auto;padding:10px 14px}.seg button.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.set{display:none;background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:4px 14px 14px}.set.on{display:block}
+.chk{display:flex;gap:12px;align-items:flex-start;margin:14px 0}.chk input{width:22px;height:22px;flex:none;accent-color:var(--ac)}
+.note{font-size:13px;color:var(--mt);margin-top:8px}
+</style></head><body>
+<div id="alert" role="alert"></div>
+<h1>PongVAR Real <button id="thm" style="min-height:36px;padding:4px 10px" aria-label="Alternar tema">◐</button></h1>
+
+<section class="pg on" id="pl">
+ <div class="tags" id="tags"></div>
+ <div class="board">
+  <div class="card" id="cA"><div class="nm" id="nA"></div><div class="sv" id="vA"></div>
+   <button class="score" id="pA" aria-label="Ponto para o lado A">0</button><div class="meta pips" id="sA"></div>
+   <div class="wrow"><button id="wA">W</button></div><div class="meta" id="wiA"></div></div>
+  <div class="card" id="cB"><div class="nm" id="nB"></div><div class="sv" id="vB"></div>
+   <button class="score" id="pB" aria-label="Ponto para o lado B">0</button><div class="meta pips" id="sB"></div>
+   <div class="wrow"><button id="wB">W</button></div><div class="meta" id="wiB"></div></div>
+ </div>
+ <div class="hint">Toque no número para marcar ponto. Botão W marca falta/ausência.</div>
+ <div class="bar"><button id="bU">↶ Desfazer</button><button id="bS">🔊 Placar</button><button id="bR">Reiniciar</button></div>
+ <div id="log"></div>
+</section>
+
+<section class="pg" id="cm">
+ <div class="cam"><video id="vid" playsinline muted autoplay></video><canvas id="ov"></canvas></div>
+ <div class="hint">Arraste a linha branca (centro) e a laranja (rede virtual) sobre a imagem.</div>
+ <div class="bar"><button class="pri" id="camBtn">Ligar câmera</button><button id="flip">Virar</button><button id="sim">Simular quique</button></div>
+ <label>Linha central: <b id="cxv"></b>%</label><input type="range" id="cx" min="10" max="90">
+ <label>Altura da rede: <b id="nyv"></b>%</label><input type="range" id="ny" min="15" max="90">
+ <div id="bnc" class="hint">Último quique: —</div>
+</section>
+
+<section class="pg" id="cf">
+ <div class="seg" id="seg"><button class="on" data-c="s1">Partida</button><button data-c="s2">Regras</button><button data-c="s3">Voz</button><button data-c="s4">Câmera</button><button data-c="s5">Dados</button></div>
+ <div class="set on" id="s1">
+  <label>Nome do lado A</label><input type="text" id="cNa" maxlength="20">
+  <label>Nome do lado B</label><input type="text" id="cNb" maxlength="20">
+  <label>Melhor de (sets)</label><select id="cBo"><option>1</option><option>3</option><option>5</option><option>7</option></select>
+  <label>Pontos por set (modo normal)</label><select id="cTg"><option>11</option><option>21</option></select>
+  <label>Quem saca primeiro</label><select id="cFi"><option value="a">Lado A</option><option value="b">Lado B</option></select>
+  <div class="chk"><input type="checkbox" id="cSv"><span>Mostrar quem saca (troca a cada 2 pontos; a cada 1 no “vai a 2”)</span></div></div>
+ <div class="set" id="s2">
+  <div class="chk"><input type="checkbox" id="cSp"><span><b>Modo especial até 5 pontos.</b> 3×0 e 5×0/5×1 eliminam na hora. 4×4 ativa o “vai a 2” (fecha com 2 de diferença).</span></div>
+  <label>2ª vez a W</label><select id="cW2"><option value="elim">Lado sai (eliminado)</option><option value="tres">Vai a 3 direto (adversário avança a 3 e fecha)</option></select>
+  <p class="note">1º W só registra e avisa. 2º W aplica a saída. Se marcou sem querer, use “Desfazer”.</p></div>
+ <div class="set" id="s3">
+  <div class="chk"><input type="checkbox" id="cVo"><span>Narração em português (pt-BR)</span></div>
+  <label>Voz</label><select id="cVc"></select>
+  <label>Velocidade</label><input type="range" id="cRt" min="0.7" max="1.4" step="0.1">
+  <div class="bar"><button id="tv">Testar voz</button></div></div>
+ <div class="set" id="s4">
+  <div class="chk"><input type="checkbox" id="cAu"><span>Pontuar sozinho: 2 quiques seguidos no mesmo lado = ponto do outro lado</span></div>
+  <label>Sensibilidade do movimento</label><input type="range" id="cSe" min="12" max="80">
+  <p class="note">A detecção por movimento é uma aproximação. Use câmera parada, de lado ou de cima da mesa, com boa luz.</p></div>
+ <div class="set" id="s5">
+  <div class="bar"><button id="ex">Copiar histórico</button><button id="rs">Restaurar ajustes</button></div></div>
+</section>
+
+<nav><button class="on" data-p="pl">Placar</button><button data-p="cm">Câmera</button><button data-p="cf">Ajustes</button></nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const DEF={na:'Jogador A',nb:'Jogador B',bo:3,tg:11,fi:'a',sv:true,sp:true,w2:'elim',vo:true,vc:'',rt:1,au:false,se:30,cx:50,ny:55,th:''};
+let cfg=Object.assign({},DEF,ld('pvr_cfg',{}));
+const fresh=()=>({a:0,b:0,sa:0,sb:0,w:{a:0,b:0},v2:false,over:false,n:0,log:[],hist:[]});
+let S=ld('pvr_S',null)||fresh(),UNDO=[];
+const nm=s=>s=='a'?cfg.na:cfg.nb,opp=s=>s=='a'?'b':'a',need=()=>Math.floor(cfg.bo/2)+1;
+const snap=()=>{UNDO.push(JSON.stringify(S));if(UNDO.length>100)UNDO.shift()};
+const note=t=>S.log.unshift(t);
+function undo(){if(!UNDO.length)return;S=JSON.parse(UNDO.pop());note('↶ Desfeito');render();say('Desfeito')}
+
+/* voz */
+let voices=[];
+function loadVoices(){if(!window.speechSynthesis)return;voices=speechSynthesis.getVoices().filter(v=>/^pt/i.test(v.lang));
+  $('cVc').innerHTML='<option value="">Automática</option>'+voices.map(v=>`<option value="${esc(v.name)}">${esc(v.name)}</option>`).join('');$('cVc').value=cfg.vc}
+if(window.speechSynthesis){speechSynthesis.onvoiceschanged=loadVoices;loadVoices()}
+function say(t){if(!cfg.vo||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=+cfg.rt;const v=voices.find(v=>v.name==cfg.vc);if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+const scoreText=()=>`${nm('a')} ${S.a}, ${nm('b')} ${S.b}. Sets: ${S.sa} a ${S.sb}.`;
+let at;function alertBox(t,k){const a=$('alert');a.textContent=t;a.className=k;a.style.display='block';clearTimeout(at);at=setTimeout(()=>a.style.display='none',3000);try{navigator.vibrate&&navigator.vibrate(k=='elim'?[200,100,200]:70)}catch(e){}}
+
+/* regras */
+function point(s){if(S.over)return;snap();S[s]++;S.n++;note(`+1 ${nm(s)} (${S.a}×${S.b})`);check()}
+function check(){
+  const a=S.a,b=S.b,lead=a>b?'a':'b',hi=Math.max(a,b),lo=Math.min(a,b);
+  if(cfg.sp){
+    if(hi==3&&lo==0)return win(lead,'ELIMINAÇÃO DIRETA 3×0',`Eliminação direta! ${nm(lead)} elimina ${nm(opp(lead))} em três a zero.`);
+    if(hi==5&&lo<=1)return win(lead,`ELIMINAÇÃO DIRETA 5×${lo}`,`Eliminação direta! ${nm(lead)} elimina ${nm(opp(lead))} em cinco a ${lo==0?'zero':'um'}.`);
+    if(a==4&&b==4&&!S.v2){S.v2=true;note('⚡ 4×4 — VAI A 2');alertBox('4 a 4 — VAI A 2!','v2');say('Quatro a quatro. Vai a dois.');return render()}
+    if(S.v2?hi-lo>=2:(hi>=5&&hi-lo>=2))return win(lead,'Set encerrado');
+  }else if(hi>=cfg.tg&&hi-lo>=2)return win(lead,'Set encerrado');
+  say(`${a} a ${b}`);render();
+}
+function win(s,why,speech){
+  S[s=='a'?'sa':'sb']++;S.hist.push(`${S.a}×${S.b}`);
+  note(`🏁 ${nm(s)} vence o set (${S.a}×${S.b}) — ${why}`);
+  const el=!!speech;
+  if(S['s'+s]>=need()){S.over=true;note(`🏆 ${nm(s)} VENCE A PARTIDA`);alertBox(`🏆 ${nm(s)} vence a partida!`,'elim');say((speech||'')+` ${nm(s)} vence a partida, ${S.sa} sets a ${S.sb}.`)}
+  else{alertBox(el?why:`${nm(s)} ganha o set`,el?'elim':'info');say(speech||`${nm(s)} ganha o set, ${S.a} a ${S.b}.`);S.a=S.b=0;S.v2=false;S.n=0}
+  render();
+}
+function doW(s){
+  if(S.over)return;snap();S.w[s]++;const o=opp(s);
+  if(S.w[s]==1){note(`⚠ 1º W — ${nm(s)}`);alertBox(`1º W — ${nm(s)}`,'info');say(`Primeiro W para ${nm(s)}.`);return render()}
+  note(`⛔ 2 vezes a W — ${nm(s)} sai`);
+  const t=cfg.w2=='tres';
+  if(t){if(S[o]<3)S[o]=3;note(`➡ VAI A 3 DIRETO — ${nm(o)} avança a 3`)}
+  S.w[s]=0;
+  win(o,`2 VEZES A W — ${nm(s)} SAI`+(t?' · VAI A 3 DIRETO':''),`Duas vezes a W. ${nm(s)} sai.`+(t?` ${nm(o)} vai a três direto.`:''));
+}
+function resetAll(){if(!confirm('Reiniciar a partida?'))return;snap();S=fresh();render();say('Partida reiniciada')}
+function server(){ // saque: troca a cada 2 pts; a cada 1 no vai a 2; alterna o 1º sacador por set
+  const t=S.v2?(4+(S.n-8)):Math.floor(S.n/2);
+  const setNo=S.sa+S.sb,first=setNo%2?opp(cfg.fi):cfg.fi;
+  return (t%2==0)?first:opp(first);
+}
+
+/* UI */
+function render(){
+  ['a','b'].forEach(s=>{const U=s.toUpperCase();
+    $('n'+U).textContent=nm(s);$('p'+U).textContent=S[s];$('p'+U).setAttribute('aria-label','Ponto para '+nm(s));
+    $('s'+U).textContent='Sets '+'●'.repeat(S['s'+s])+'○'.repeat(Math.max(0,need()-S['s'+s]));
+    const sv_=cfg.sv&&!S.over&&server()==s;$('c'+U).classList.toggle('srv',sv_);$('v'+U).textContent=sv_?'● saque':'';
+    $('wi'+U).textContent=S.w[s]?`W: ${S.w[s]}/2`:'';$('w'+U).textContent='W'+(S.w[s]?` (${S.w[s]})`:'')});
+  let t=`<span class="tag">${cfg.sp?'Especial até 5':'Até '+cfg.tg}</span><span class="tag">Melhor de ${cfg.bo}</span>`;
+  if(S.v2)t+='<span class="tag v2">VAI A 2</span>';
+  ['a','b'].forEach(s=>{if(S.w[s])t+=`<span class="tag w">${S.w[s]}º W · ${esc(nm(s))}</span>`});
+  S.hist.forEach((h,i)=>t+=`<span class="tag">Set ${i+1}: ${h}</span>`);
+  if(S.over)t+='<span class="tag ok">Partida encerrada</span>';
+  $('tags').innerHTML=t;
+  $('log').innerHTML=S.log.slice(0,40).map(x=>`<div>${esc(x)}</div>`).join('')||'Sem eventos ainda.';
+  sv('pvr_cfg',cfg);sv('pvr_S',S);
+}
+$('pA').onclick=()=>point('a');$('pB').onclick=()=>point('b');$('wA').onclick=()=>doW('a');$('wB').onclick=()=>doW('b');
+$('bU').onclick=undo;$('bS').onclick=()=>say(scoreText());$('bR').onclick=resetAll;
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.pg').forEach(e=>e.classList.remove('on'));b.classList.add('on');$(b.dataset.p).classList.add('on')});
+document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#seg button,.set').forEach(e=>e.classList.remove('on'));b.classList.add('on');$(b.dataset.c).classList.add('on')});
+function bind(id,k,ty){const e=$(id);if(ty=='c')e.checked=cfg[k];else e.value=cfg[k];
+  e.onchange=e.oninput=()=>{cfg[k]=ty=='c'?e.checked:(ty=='n'?+e.value:e.value);lbl();render()}}
+[['cNa','na'],['cNb','nb'],['cW2','w2'],['cFi','fi'],['cVc','vc']].forEach(a=>bind(a[0],a[1]));
+[['cBo','bo'],['cTg','tg'],['cRt','rt'],['cSe','se'],['cx','cx'],['ny','ny']].forEach(a=>bind(a[0],a[1],'n'));
+[['cSp','sp'],['cVo','vo'],['cAu','au'],['cSv','sv']].forEach(a=>bind(a[0],a[1],'c'));
+function lbl(){$('cxv').textContent=cfg.cx;$('nyv').textContent=cfg.ny}
+$('tv').onclick=()=>say('Teste de voz. Três a um. Vai a dois.');
+$('ex').onclick=async()=>{const t=S.log.slice().reverse().join('\n');try{await navigator.clipboard.writeText(t);alertBox('Histórico copiado','info')}catch(e){alert(t)}};
+$('rs').onclick=()=>{if(confirm('Restaurar ajustes padrão?')){cfg=Object.assign({},DEF);sv('pvr_cfg',cfg);location.reload()}};
+function theme(){if(cfg.th)document.documentElement.setAttribute('data-theme',cfg.th);else document.documentElement.removeAttribute('data-theme')}
+$('thm').onclick=()=>{cfg.th=cfg.th=='dark'?'light':'dark';theme();render()};theme();
+
+/* câmera e quique */
+let stream,prev,hist=[],trail=[],lastSide=null,run=true,ball=null,facing='environment',wake;
+const vid=$('vid'),ov=$('ov'),ctx=ov.getContext('2d'),sm=document.createElement('canvas'),sx=sm.getContext('2d',{willReadFrequently:true});
+const W=80,H=45;sm.width=W;sm.height=H;
+async function startCam(){
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:false});
+    vid.srcObject=stream;run=true;prev=null;$('camBtn').textContent='Desligar câmera';
+    try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
+  catch(e){alert('Câmera indisponível. Permita o acesso à câmera nas permissões e use uma página segura (https).')}
+}
+function stopCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;prev=null;$('camBtn').textContent='Ligar câmera';try{wake&&wake.release()}catch(e){}}
+$('camBtn').onclick=()=>stream?stopCam():startCam();
+$('flip').onclick=()=>{facing=facing=='environment'?'user':'environment';if(stream){stopCam();startCam()}};
+function onBounce(x,sim){
+  const side=x*100<cfg.cx?'a':'b';ball={x,t:Date.now()};
+  $('bnc').textContent=`Último quique: lado de ${nm(side)}${sim?' (simulado)':''}`;
+  if(lastSide==side&&cfg.au&&!S.over){lastSide=null;note(`🎯 2 quiques no lado de ${nm(side)}`);point(opp(side));return}
+  lastSide=side;
+}
+$('sim').onclick=()=>onBounce(Math.random(),true);
+function track(){
+  sx.drawImage(vid,0,0,W,H);const d=sx.getImageData(0,0,W,H).data,g=new Uint8Array(W*H);
+  for(let i=0;i<W*H;i++)g[i]=(d[i*4]+d[i*4+1]+d[i*4+2])/3;
+  if(prev){let n=0,mx=0,my=0;
+    for(let i=0;i<W*H;i++)if(Math.abs(g[i]-prev[i])>cfg.se){n++;mx+=i%W;my+=(i/W)|0}
+    if(n>2&&n<160){const p={x:mx/n/W,y:my/n/H,t:Date.now()};hist.push(p);trail.push(p);if(hist.length>6)hist.shift();if(trail.length>12)trail.shift();
+      if(hist.length>=3){const[a,b,c]=hist.slice(-3);
+        if(b.y-a.y>.035&&b.y-c.y>.025&&b.y*100>cfg.ny&&Date.now()-(ball?ball.t:0)>450){onBounce(b.x,false);hist=[]}}}
+    else if(n==0&&trail.length)trail.shift()}
+  prev=g;
+}
+function loop(){
+  if(!run)return;
+  const w=ov.width=ov.clientWidth,h=ov.height=ov.clientHeight;ctx.clearRect(0,0,w,h);
+  if(vid.videoWidth)track();
+  const cx=w*cfg.cx/100,ny=h*cfg.ny/100;
+  ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,h);ctx.stroke();
+  ctx.setLineDash([]);ctx.strokeStyle='#ff9f1c';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,ny);ctx.lineTo(w,ny);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='12px system-ui';ctx.fillText(cfg.na,8,16);ctx.fillText(cfg.nb,w-8-ctx.measureText(cfg.nb).width,16);ctx.fillText('rede virtual',8,ny-6);
+  trail.forEach((p,i)=>{ctx.fillStyle=`rgba(255,159,28,${(i+1)/trail.length*.8})`;ctx.beginPath();ctx.arc(p.x*w,p.y*h,3+i/3,0,7);ctx.fill()});
+  if(ball&&Date.now()-ball.t<1500){ctx.strokeStyle='#3ddc97';ctx.lineWidth=3;ctx.beginPath();ctx.arc(ball.x*w,ny+20,14,0,7);ctx.stroke()}
+  requestAnimationFrame(loop);
+}
+let drag=null;
+ov.addEventListener('pointerdown',e=>{const r=ov.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*100,py=(e.clientY-r.top)/r.height*100;
+  const dx=Math.abs(px-cfg.cx),dy=Math.abs(py-cfg.ny);drag=dx<dy?'cx':'ny';ov.setPointerCapture(e.pointerId)});
+ov.addEventListener('pointermove',e=>{if(!drag)return;const r=ov.getBoundingClientRect();
+  const v=drag=='cx'?(e.clientX-r.left)/r.width*100:(e.clientY-r.top)/r.height*100;
+  cfg[drag]=Math.round(Math.min(90,Math.max(drag=='cx'?10:15,v)));$(drag).value=cfg[drag];lbl();sv('pvr_cfg',cfg)});
+ov.addEventListener('pointerup',()=>drag=null);
+lbl();render();loop();
+</script></body></html>
